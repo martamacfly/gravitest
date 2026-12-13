@@ -1,6 +1,6 @@
 // Service worker de Gravitest: permite instalar la app y jugar sin conexión.
 // Sube VERSION cuando cambien los archivos de la lista para renovar la caché.
-const VERSION = 'gravitest-v3';
+const VERSION = 'gravitest-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
