@@ -372,10 +372,13 @@ function draw(){
         if(t>=1||reduce)c.fx=null;
         else if(c.fx.k==='drop'){const b=t<.7?-((1-t/.7)**2)*cs*.9:Math.sin((t-.7)/.3*Math.PI)*-cs*.06;Y+=b}
         else Y-=Math.sin(t*Math.PI)*cs*.14}
+      // si esta torre tapa a una pieza de la fila de atrás, se dibuja medio transparente
+      const bk=y>0&&grid[y-1][x];g.globalAlpha=bk&&bk.k!=='rock'&&(c.h||3)>(bk.h||3)-1&&c.k!=='rock'?.55:1;
       if(c.k==='rock')rock(g,X,Y,s);
       else if(c.k==='start')block(g,X,Y,s,3,lf,COL.start,{start:LV.start.dir});
       else if(c.k==='goal')block(g,X,Y,s,c.h,lf,COL.goal,{goal:true});
       else block(g,X,Y,s,c.h,lf,colOf(c.t,c.h),{t:c.t,r:c.r,fixed:c.fixed});
+      g.globalAlpha=1;
     }
     if(y===mrow)marble(M);
   }
@@ -501,14 +504,19 @@ function hint(){
   hintCell=null;SND.click();msg('¡Todo listo! Pulsa «Soltar canica».');draw();
 }
 function cellAt(px,py){
-  const {cs,lf,ox,oy}=G;
+  const {cs,lf,ox,oy}=G,p=cs*.09,s=cs-2*p;
+  const bx=Math.floor((px-ox)/cs),by=Math.floor((py-oy)/cs);
+  const base=bx>=0&&by>=0&&bx<5&&by<5?{x:bx,y:by}:null;
+  // forma real de cada torre (cara de arriba + caras laterales), de delante hacia atrás
   for(let y=4;y>=0;y--)for(let x=0;x<5;x++){
     const c=grid[y][x];if(!c||c.k==='rock')continue;
-    const h=c.h||3,X=ox+x*cs-h*lf*SK,T=oy+y*cs-h*lf;
-    if(px>=X&&px<X+cs+h*lf*SK&&py>=T&&py<T+cs+h*lf)return{x,y};
+    const H=(c.h||3)*lf,X=ox+x*cs+p,Y=oy+y*cs+p,L=X-H*SK,T=Y-H;
+    const poly=[[L,T],[L+s,T],[X+s,Y],[X+s,Y+s],[X,Y+s],[L,T+s]];
+    let ins=true;
+    for(let i=0;i<6;i++){const [x1,y1]=poly[i],[x2,y2]=poly[(i+1)%6];if((x2-x1)*(py-y1)-(y2-y1)*(px-x1)<0){ins=false;break}}
+    if(ins)return{hit:{x,y},base};
   }
-  const x=Math.floor((px-ox)/cs),y=Math.floor((py-oy)/cs);
-  return x>=0&&y>=0&&x<5&&y<5?{x,y}:null;
+  return base?{hit:base,base}:null;
 }
 function tap(x,y){
   const c=grid[y][x];hintCell=null;failCell=null;
@@ -520,7 +528,7 @@ function tap(x,y){
     renderTray();draw();return;
   }
   if(!c){SND.nope();return msg('Primero elige una pieza de arriba.')}
-  if(c.k==='p'&&!c.fixed){c.r=(c.r+1)%(c.t==='s'?2:4);c.fx={t0:performance.now(),k:'hop'};SND.turn();draw();return}
+  if(c.k==='p'&&!c.fixed){c.r=(c.r+1)%(c.t==='s'?2:4);c.fx={t0:performance.now(),k:'hop'};SND.turn();msg('¡Girada! Tócala otra vez para seguir girando.');draw();return}
   SND.nope();
   if(c.k==='p')return msg('Esta torre tiene clavos: no se puede mover.');
   if(c.k==='start')return msg('Aquí empieza la canica. Sale por donde apunta la flecha.');
@@ -530,7 +538,13 @@ function tap(x,y){
 let press=null;
 cv.addEventListener('pointerdown',e=>{
   if(anim)return;
-  const r=cv.getBoundingClientRect(),cl=cellAt(e.clientX-r.left,e.clientY-r.top);if(!cl)return;
+  const r=cv.getBoundingClientRect(),hb=cellAt(e.clientX-r.left,e.clientY-r.top);if(!hb)return;
+  // con una pieza elegida, si debajo del dedo hay una casilla libre tapada por una torre, va ahí
+  const bc=hb.base&&grid[hb.base.y][hb.base.x],hc=grid[hb.hit.y][hb.hit.x];
+  const movable=c=>c&&c.k==='p'&&!c.fixed;
+  let cl=hb.hit;
+  if(sel!==null&&hb.base&&!bc)cl=hb.base;            // casilla libre escondida detrás de una torre
+  else if(!movable(hc)&&movable(bc))cl=hb.base;      // pieza tuya escondida detrás de una torre fija
   press={cl,long:false,tm:setTimeout(()=>{
     const c=grid[cl.y][cl.x];
     if(c&&c.k==='p'&&!c.fixed){press.long=true;unplace(cl.x,cl.y);hintCell=null;SND.back();renderTray();draw();msg('Pieza devuelta arriba.')}
