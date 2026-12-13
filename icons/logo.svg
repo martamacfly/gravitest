@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3fb0f5"/>
+      <stop offset="1" stop-color="#b3e3ff"/>
+    </linearGradient>
+    <radialGradient id="marble" cx=".32" cy=".28" r=".8">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".4" stop-color="#cfe3ff"/>
+      <stop offset="1" stop-color="#5873a8"/>
+    </radialGradient>
+  </defs>
+
+  <rect id="bg" width="1024" height="1024" rx="230" fill="url(#sky)"/>
+  <!-- nubes -->
+  <g fill="#fff" opacity=".85">
+    <ellipse cx="225" cy="690" rx="90" ry="40"/><ellipse cx="290" cy="670" rx="66" ry="46"/>
+    <ellipse cx="820" cy="300" rx="72" ry="32"/><ellipse cx="765" cy="312" rx="55" ry="26"/>
+  </g>
+
+  <!-- líneas de velocidad -->
+  <g stroke="#fff" stroke-linecap="round" fill="none">
+    <path d="M410 120 L410 290" stroke-width="30"/>
+    <path d="M512 90 L512 250" stroke-width="30"/>
+    <path d="M614 120 L614 290" stroke-width="30"/>
+    <path d="M330 250 L330 340" stroke-width="22" opacity=".8"/>
+    <path d="M694 250 L694 340" stroke-width="22" opacity=".8"/>
+  </g>
+
+  <!-- canica cayendo, un poco estirada por la velocidad -->
+  <g transform="translate(512 560) scale(.98 1.02)">
+    <circle r="230" fill="url(#marble)" stroke="#2b3c6e" stroke-width="22"/>
+    <ellipse cx="-95" cy="-120" rx="58" ry="34" fill="#fff" opacity=".9" transform="rotate(-30 -95 -120)"/>
+    <!-- ojos muy abiertos -->
+    <ellipse cx="-72" cy="-20" rx="38" ry="46" fill="#fff" stroke="#1f2a4a" stroke-width="10"/>
+    <ellipse cx="72" cy="-20" rx="38" ry="46" fill="#fff" stroke="#1f2a4a" stroke-width="10"/>
+    <circle cx="-68" cy="-8" r="20" fill="#1f2a4a"/><circle cx="76" cy="-8" r="20" fill="#1f2a4a"/>
+    <circle cx="-62" cy="-16" r="7" fill="#fff"/><circle cx="82" cy="-16" r="7" fill="#fff"/>
+    <!-- boca abierta de "¡uaaa!" -->
+    <ellipse cx="0" cy="88" rx="44" ry="50" fill="#1f2a4a"/>
+    <ellipse cx="0" cy="112" rx="26" ry="18" fill="#ff7d9c"/>
+    <ellipse cx="-142" cy="60" rx="32" ry="20" fill="#ff8fb0"/>
+    <ellipse cx="142" cy="60" rx="32" ry="20" fill="#ff8fb0"/>
+  </g>
+</svg>
