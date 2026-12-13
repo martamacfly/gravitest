@@ -245,7 +245,7 @@ function load(lv,seed){
   if(!rand){try{localStorage.setItem('torreabajo-lv',lv)}catch(e){}}
   $('#lvl').textContent=(rand?'Tablero sorpresa':'Nivel '+lv+' de 12')+' · '+items.length+(items.length===1?' pieza':' piezas');
   msg(lv===1&&!rand?'¡Pon la pieza que falta para que la canica llegue a la meta azul!':'¡Ayuda a la canica a bajar hasta la meta azul!');
-  renderTray();draw();
+  renderTray();if(G.cs)size();
 }
 function place(it,x,y,r){grid[y][x]={k:'p',id:it.id,t:it.t,h:it.h,r:r||0,fixed:false,fx:{t0:performance.now(),k:'drop'}};it.at={x,y}}
 function unplace(x,y){const c=grid[y][x];if(!c||c.k!=='p'||c.fixed)return;items[c.id].at=null;grid[y][x]=null}
@@ -326,7 +326,13 @@ function rock(c,X,Y,s){
 
 function size(){
   const W=$('#wrap').clientWidth,dpr=window.devicePixelRatio||1;
-  const cs=W/5.9,lf=cs*.26,fr=cs*.3,top=3*lf+fr+cs*.38;
+  const cs=W/5.9,lf=cs*.26,fr=cs*.3,p=cs*.09;
+  // margen superior justo para lo que asoma por encima del tablero en este nivel
+  let need=fr;
+  if(grid)for(let y=0;y<5;y++)for(let x=0;x<5;x++){const c=grid[y][x];if(!c||c.k==='rock')continue;
+    const extra=c.k==='start'||c.k==='goal'?cs*.42:cs*.04;need=Math.max(need,(c.h||3)*lf+extra-y*cs-p)}
+  if(items&&grid&&grid[0].some(c=>!c)){const mh=Math.max(0,...items.map(i=>i.h));need=Math.max(need,mh*lf+cs*.04-p)}
+  const top=need+6;
   const H=top+5*cs+fr+cs*.22;
   G={W,H,cs,lf,fr,ox:(W-5*cs)/2+cs*.16,oy:top};
   cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';g.setTransform(dpr,0,0,dpr,0,0);
