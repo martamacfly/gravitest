@@ -5,17 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gravitest</title>
 <meta name="claude:search" content="Gravitest es un juego de lógica para el móvil: colocas y giras torres de colores de distintas alturas en un tablero de madera de 5×5 y sueltas una canica que debe bajar desde la torre morada hasta la meta azul. La canica solo baja o rueda en llano, nunca sube. Tiene 12 niveles, pistas y modo aleatorio; es un puzle de canicas y laberinto por gravedad.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3fb0f5">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gravitest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--sky:light-dark(#7fd0ff,#1a2456);--sky2:light-dark(#c9ecff,#2d3a7c);--ink:light-dark(#22305a,#eef2ff);--soft:light-dark(#4b5a85,#c3cbef);--panel:light-dark(#ffffff,#26316b);--line:light-dark(#b9dcf5,#3e4b92);--cloud:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.07));--bad:#ff5a4e;--ok:#22b260}
+:root{color-scheme:light dark;--sky:light-dark(#3fb0f5,#1a2456);--sky2:light-dark(#b3e3ff,#2d3a7c);--ink:light-dark(#22305a,#eef2ff);--soft:light-dark(#4b5a85,#c3cbef);--panel:light-dark(#ffffff,#26316b);--line:light-dark(#b9dcf5,#3e4b92);--cloud:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.07));--bad:#ff5a4e;--ok:#22b260}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;
 background:radial-gradient(60px 34px at 12% 9%,var(--cloud) 98%,#0000),radial-gradient(90px 40px at 20% 11%,var(--cloud) 98%,#0000),radial-gradient(70px 30px at 84% 5%,var(--cloud) 98%,#0000),radial-gradient(50px 26px at 92% 8%,var(--cloud) 98%,#0000),linear-gradient(var(--sky),var(--sky2) 70%);background-attachment:fixed}
 main{max-width:520px;margin:0 auto;padding:14px 14px 28px}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px}
-h1{font-size:40px;line-height:1.05;margin:0;font-weight:700;color:#fff;text-shadow:0 3px 0 #2a5fd0,0 5px 0 #1d3f8f,0 8px 14px rgba(0,0,40,.25)}
+h1{font-size:42px;line-height:1.05;margin:0;font-weight:700;color:#fff;-webkit-text-stroke:8px #1d4fae;paint-order:stroke fill;text-shadow:0 5px 0 #12357a;letter-spacing:.5px}
 #lvl{display:inline-block;margin-top:6px;font-size:15px;font-weight:600;background:var(--panel);padding:3px 12px;border-radius:99px}
 #snd{flex:none;width:48px;min-height:48px;padding:0;border-radius:50%;background:var(--panel);border:0;box-shadow:0 4px 0 var(--line);display:grid;place-items:center}
 #snd svg{width:26px;height:26px}
@@ -38,7 +45,7 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--d,#2363c9)}
 #clear{--c:#ff6fa8;--d:#d0457c}
 #menu{--c:#3d8bff;--d:#2363c9}
 button:disabled{opacity:.6}
-h2{font-size:17px;margin:12px 0 6px;font-weight:600}
+h2{font-size:17px;margin:12px 0 6px;font-weight:700;color:light-dark(#12357a,#eef2ff)}
 #tray{display:flex;flex-wrap:wrap;gap:4px;min-height:84px;padding:6px;border-radius:22px;background:var(--panel);border:3px dashed var(--line)}
 #tray button{padding:2px;min-height:0;border-radius:16px;background:transparent;box-shadow:none;border:3px solid transparent}
 #tray button:active{transform:scale(.94)}
@@ -558,6 +565,7 @@ load(start,SEEDS[start-1]);
 const ro=new ResizeObserver(size);ro.observe($('#wrap'));
 document.fonts&&document.fonts.ready.then(draw);
 const loop=()=>{if(!anim)draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 }
 </script>
