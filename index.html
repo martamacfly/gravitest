@@ -405,7 +405,8 @@ function block(c,X,Y,s,h,lf,col,o){
   c.strokeStyle=shade(col,-.62);c.lineWidth=Math.max(1,s*.03);
   for(let k=1;k<h;k++){const f=k/h,ox=sx*f,oy=H*f;c.beginPath();c.moveTo(L+ox,top+s+oy);c.lineTo(L+s+ox,top+s+oy);c.lineTo(L+s+ox,top+rad+oy);c.stroke()}
   c.fillStyle='rgba(255,255,255,.9)';
-  for(let k=0;k<h;k++){c.beginPath();c.arc(L+s/2+sx/2+(k-(h-1)/2)*s*.17,top+s+H/2,Math.min(lf*.2,s*.05),0,7);c.fill()}
+  // puntitos de altura, siempre en la planta baja de la cara de delante
+  for(let k=0;k<h;k++){c.beginPath();c.arc(X+s/2-lf/2*SK+(k-(h-1)/2)*s*.17,Y+s-lf/2,Math.min(lf*.2,s*.05),0,7);c.fill()}
   c.fillStyle=col;rr(c,L,top,s,s,rad);c.fill();
   c.strokeStyle=shade(col,.4);c.lineWidth=Math.max(1,s*.035);rr(c,L+s*.03,top+s*.03,s*.94,s*.94,rad*.8);c.stroke();
   const X0=X;X=L;
@@ -435,12 +436,14 @@ function block(c,X,Y,s,h,lf,col,o){
     c.fillStyle=rim;c.beginPath();c.arc(ox2,oy2,s*.2,ea+Math.PI/2,ea+Math.PI*1.5);c.closePath();c.fill();
     c.fillStyle=dark;c.beginPath();c.arc(ox2,oy2,s*.155,ea+Math.PI/2,ea+Math.PI*1.5);c.closePath();c.fill();
     arrow(ex,.39);
-    // boca de salida en la cara lateral, a altura 1, si esa cara se ve
+    // boca de salida en la cara lateral, si esa cara se ve: sale a altura 1, así que su suelo
+    // está encima de la planta baja (en la segunda planta)
     if(ex===2||ex===1){
-      const mh=Math.min(lf*.8,H*.9),mw=s*.36,ar=mw/2,zt=Math.max(0,mh-ar);
+      const mh=Math.min(lf*.8,H-lf),mw=s*.36,ar=mw/2,zt=Math.max(0,mh-ar);
       c.save();
       if(ex===2){c.translate(X0+s/2,Y+s);c.transform(1,0,-SK,-1,0,0)}     // (u,z) en la cara de delante
       else{c.translate(X0+s,Y+s/2);c.transform(0,1,-SK,-1,0,0)}           // (v,z) en la cara de la derecha
+      c.translate(0,lf);                                                    // sube una planta
       const mouth=(w,zz)=>{const r2=w/2;c.beginPath();c.moveTo(-r2,0);c.lineTo(-r2,zz);c.arc(0,zz,r2,Math.PI,0,true);c.lineTo(r2,0);c.closePath()};
       mouth(mw+s*.08,zt);c.fillStyle=rim;c.fill();
       mouth(mw,zt);c.fillStyle=dark;c.fill();
