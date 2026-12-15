@@ -425,12 +425,27 @@ function block(c,X,Y,s,h,lf,col,o){
   const half=d=>()=>{c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+DX[d]*s/2,cy+DY[d]*s/2)};
   if(o.t==='x')groove(()=>{c.beginPath();c.moveTo(cx,top);c.lineTo(cx,top+s);c.moveTo(X,cy);c.lineTo(X+s,cy)});
   if(o.t==='t'){
+    const ex=(o.r+2)%4,dark=shade(col,-.75),rim=shade(col,.35);
     groove(half(o.r));
-    c.fillStyle=shade(col,-.7);c.beginPath();c.arc(cx,cy,s*.22,0,7);c.fill();
-    arrow((o.r+2)%4,.34);
-    const ex=(o.r+2)%4;c.fillStyle=shade(col,-.75);   // boca de salida abajo, si se ve
-    if(ex===2){c.beginPath();c.arc(X0+s/2,Y+s,s*.17,Math.PI,0);c.fill()}
-    if(ex===1){c.beginPath();c.ellipse((L+s+X0+s)/2,(top+s+Y+s)/2+lf*.2,sx*.28+1,s*.15,0,Math.PI,0);c.fill()}
+    // agujero de entrada con borde claro
+    c.fillStyle=rim;c.beginPath();c.arc(cx,cy,s*.25,0,7);c.fill();
+    c.fillStyle=dark;c.beginPath();c.arc(cx,cy,s*.2,0,7);c.fill();
+    // boca de salida en el borde de arriba, se vea o no la cara lateral
+    const ea=Math.atan2(DY[ex],DX[ex]),ox2=cx+DX[ex]*s/2,oy2=cy+DY[ex]*s/2;
+    c.fillStyle=rim;c.beginPath();c.arc(ox2,oy2,s*.2,ea+Math.PI/2,ea+Math.PI*1.5);c.closePath();c.fill();
+    c.fillStyle=dark;c.beginPath();c.arc(ox2,oy2,s*.155,ea+Math.PI/2,ea+Math.PI*1.5);c.closePath();c.fill();
+    arrow(ex,.39);
+    // boca de salida en la cara lateral, a altura 1, si esa cara se ve
+    if(ex===2||ex===1){
+      const mh=Math.min(lf*.8,H*.9),mw=s*.36,ar=mw/2,zt=Math.max(0,mh-ar);
+      c.save();
+      if(ex===2){c.translate(X0+s/2,Y+s);c.transform(1,0,-SK,-1,0,0)}     // (u,z) en la cara de delante
+      else{c.translate(X0+s,Y+s/2);c.transform(0,1,-SK,-1,0,0)}           // (v,z) en la cara de la derecha
+      const mouth=(w,zz)=>{const r2=w/2;c.beginPath();c.moveTo(-r2,0);c.lineTo(-r2,zz);c.arc(0,zz,r2,Math.PI,0,true);c.lineTo(r2,0);c.closePath()};
+      mouth(mw+s*.08,zt);c.fillStyle=rim;c.fill();
+      mouth(mw,zt);c.fillStyle=dark;c.fill();
+      c.restore();
+    }
   }
   if(o.t==='f'){
     c.fillStyle=shade(col,-.25);rr(c,X+s*.12,top+s*.12,s*.76,s*.76,s*.12);c.fill();
