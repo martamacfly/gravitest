@@ -28,7 +28,7 @@ h1{font-size:42px;line-height:1.05;margin:0;font-weight:700;color:#fff;-webkit-t
 #snd{flex:none;width:48px;min-height:48px;padding:0;border-radius:50%;background:var(--panel);border:0;box-shadow:0 4px 0 var(--line);display:grid;place-items:center}
 #snd svg{width:26px;height:26px}
 #wrap{margin-top:8px;position:relative}
-canvas#board{display:block;width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+canvas#board{display:block;width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas#board.shake{animation:sh .45s}
 @keyframes sh{20%{transform:translateX(-8px) rotate(-1deg)}40%{transform:translateX(7px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
 #msg{position:relative;min-height:52px;margin:8px 0 12px;padding:12px 16px;border-radius:20px;background:var(--panel);font-size:17px;font-weight:500;box-shadow:0 4px 0 var(--line)}
@@ -115,7 +115,7 @@ h2{font-size:17px;margin:12px 0 6px;font-weight:700;color:light-dark(#12357a,#ee
   <div class="help"><b>Cómo se juega</b>
     <ul>
       <li>Toca una pieza y luego una casilla vacía.</li>
-      <li>Toca una pieza del tablero para girarla. Déjala pulsada para quitarla.</li>
+      <li>Toca una pieza del tablero para girarla. Déjala pulsada y arrástrala para moverla; si la sueltas fuera del tablero o sin moverla, vuelve arriba.</li>
       <li>La canica solo baja o rueda en llano: ¡nunca sube!</li>
       <li>Los puntitos dicen lo alta que es cada torre. Las que tienen clavos no se mueven.</li>
       <li><b>Tobogán</b> (Mundo 2): se entra por el agujero y se sale por abajo, por la flecha, a altura 1.</li>
@@ -532,7 +532,8 @@ function draw(){
   if(anim&&(anim.y<0||mrow<0))marble(M);
   previewPath();
   drawFx();
-  if(!anim){tag(LV.start.x,LV.start.y,3,'Salida',COL.start);tag(LV.goal.x,LV.goal.y,LV.goal.h,'Meta',COL.goal)}
+  if(drag)dragDraw();
+  if(!anim&&!drag){tag(LV.start.x,LV.start.y,3,'Salida',COL.start);tag(LV.goal.x,LV.goal.y,LV.goal.h,'Meta',COL.goal)}
 }
 function tag(x,y,h,t,col){
   const {cs,lf,ox,oy}=G,p=cs*.09;
@@ -849,23 +850,76 @@ function tap(x,y){
   if(c.k==='goal')return msg('¡La meta! La canica tiene que llegar aquí.');
   if(c.k==='rock')return msg('Una roca: aquí no se puede poner nada.');
 }
-let press=null;
+let press=null,drag=null;
+const movable=c=>c&&c.k==='p'&&!c.fixed;
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+// levanta la pieza pulsada para arrastrarla
+function liftPiece(){
+  const {cl}=press,c=grid[cl.y][cl.x];if(!movable(c))return false;
+  press.long=true;grid[cl.y][cl.x]=null;sel=null;hintCell=null;failCell=null;
+  drag={c,from:cl,px:press.px,py:press.py,moved:false,touch:press.touch,to:null};dragTarget();
+  SND.pick();renderTray();draw();msg('Arrástrala a otra casilla. Si la sueltas fuera del tablero, vuelve arriba.');
+  try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+  return true;
+}
+// casilla sobre la que caería: la de la base de la pieza flotante (en táctil va por encima del dedo, para que se vea)
+function dragTarget(){
+  const {cs,ox,oy}=G,fy=drag.py-(drag.touch?cs*.75:0);
+  const bx=Math.floor((drag.px-ox)/cs),by=Math.floor((fy-oy)/cs);
+  drag.to=bx>=0&&by>=0&&bx<5&&by<5?{x:bx,y:by}:null;
+}
+function dragDraw(){
+  const {cs,lf,ox,oy}=G,p=cs*.09,s=cs-2*p,c=drag.c;
+  if(drag.to){const o=grid[drag.to.y][drag.to.x],ok=!o||movable(o),X=ox+drag.to.x*cs,Y=oy+drag.to.y*cs;
+    rr(g,X+cs*.04,Y+cs*.04,cs*.92,cs*.92,cs*.14);
+    if(ok){g.fillStyle='rgba(123,63,209,.22)';g.fill()}
+    g.strokeStyle=ok?'#7b3fd1':'#d23b2e';g.lineWidth=4;g.stroke()}
+  const X=drag.px-s/2,Y=drag.py-(drag.touch?cs*.75:0)-s/2,up=cs*.16;
+  g.fillStyle='rgba(40,20,5,.22)';rr(g,X,Y,s,s,s*.12);g.fill();
+  block(g,X,Y-up,s,c.h,lf,colOf(c.t,c.h),{t:c.t,r:c.r});
+}
+function dropPiece(cancel){
+  const {c,from,to,moved}=drag;drag=null;const now=performance.now();
+  const back=()=>{grid[from.y][from.x]=c;c.fx={t0:now,k:'drop'}};
+  if(cancel)back();
+  else if(!moved||!to){items[c.id].at=null;SND.back();msg('Pieza devuelta arriba.')}
+  else{const o=grid[to.y][to.x];
+    if(!o){grid[to.y][to.x]=c;items[c.id].at={x:to.x,y:to.y};c.fx={t0:now,k:'drop'};SND.place();
+      msg(to.x===from.x&&to.y===from.y?'Se queda donde estaba.':'¡Movida! Tócala para girarla.')}
+    else if(movable(o)){grid[to.y][to.x]=c;grid[from.y][from.x]=o;items[c.id].at={x:to.x,y:to.y};items[o.id].at={x:from.x,y:from.y};
+      c.fx={t0:now,k:'drop'};o.fx={t0:now,k:'drop'};SND.place();msg('¡Cambiadas de sitio!')}
+    else{back();SND.nope();msg('Ahí no se puede poner. Ha vuelto a su sitio.')}
+  }
+  renderTray();draw();
+}
 cv.addEventListener('pointerdown',e=>{
-  if(anim)return;
-  const r=cv.getBoundingClientRect(),hb=cellAt(e.clientX-r.left,e.clientY-r.top);if(!hb)return;
+  if(anim||press||drag)return;
+  const pt=pos(e),hb=cellAt(pt.x,pt.y);if(!hb)return;
   // con una pieza elegida, si debajo del dedo hay una casilla libre tapada por una torre, va ahí
   const bc=hb.base&&grid[hb.base.y][hb.base.x],hc=grid[hb.hit.y][hb.hit.x];
-  const movable=c=>c&&c.k==='p'&&!c.fixed;
   let cl=hb.hit;
   if(sel!==null&&hb.base&&!bc)cl=hb.base;            // casilla libre escondida detrás de una torre
   else if(!movable(hc)&&movable(bc))cl=hb.base;      // pieza tuya escondida detrás de una torre fija
-  press={cl,long:false,tm:setTimeout(()=>{
-    const c=grid[cl.y][cl.x];
-    if(c&&c.k==='p'&&!c.fixed){press.long=true;unplace(cl.x,cl.y);hintCell=null;SND.back();renderTray();draw();msg('Pieza devuelta arriba.')}
-  },480)};
+  press={cl,id:e.pointerId,long:false,dead:false,x0:pt.x,y0:pt.y,px:pt.x,py:pt.y,touch:e.pointerType!=='mouse',
+    tm:setTimeout(()=>{if(press&&!press.long&&!press.dead)liftPiece()},420)};
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}
 });
-const endPress=e=>{if(!press)return;clearTimeout(press.tm);if(e.type==='pointerup'&&!press.long)tap(press.cl.x,press.cl.y);press=null};
-cv.addEventListener('pointerup',endPress);cv.addEventListener('pointercancel',endPress);cv.addEventListener('pointerleave',endPress);
+cv.addEventListener('pointermove',e=>{
+  if(!press||e.pointerId!==press.id)return;
+  const pt=pos(e),far=Math.hypot(pt.x-press.x0,pt.y-press.y0)>9;press.px=pt.x;press.py=pt.y;
+  if(drag){drag.px=pt.x;drag.py=pt.y;if(far)drag.moved=true;dragTarget();return}
+  if(far&&!press.dead){
+    if(!press.touch&&liftPiece()){drag.moved=true;dragTarget();return}   // con ratón se arrastra sin esperar
+    clearTimeout(press.tm);press.dead=true;                              // con el dedo, es un deslizar: ni toque ni arrastre
+  }
+});
+// mientras se arrastra, que la página no se desplace
+cv.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+const endPress=e=>{if(!press||e.pointerId!==press.id)return;clearTimeout(press.tm);
+  if(drag)dropPiece(e.type==='pointercancel');
+  else if(e.type==='pointerup'&&!press.long&&!press.dead)tap(press.cl.x,press.cl.y);
+  press=null};
+cv.addEventListener('pointerup',endPress);cv.addEventListener('pointercancel',endPress);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 
 $('#go').onclick=release;
