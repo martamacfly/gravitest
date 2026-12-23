@@ -77,10 +77,16 @@ h2{font-size:17px;margin:12px 0 6px;font-weight:700;color:#fff;-webkit-text-stro
 #stars svg:nth-child(2){animation-delay:.15s;transform:translateY(-8px)}#stars svg:nth-child(3){animation-delay:.3s}
 #grid button{position:relative;font-size:22px;--c:#8a7dff;--d:#5f50d6}
 #grid button.done{--c:#22b260;--d:#168a48}
-#grid button.done::after{content:"";position:absolute;top:-6px;right:-6px;width:20px;height:20px;background:#ffc928;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+#grid button{flex-direction:column;gap:0;line-height:1.1}
+.mini{display:flex;gap:1px}.mini svg{width:15px;height:15px}
+#total{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;color:var(--ink)!important}#total svg{width:22px;height:22px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 6px}.bar h2{margin:0}
+#daily{--c:#ff8a1f;--d:#cf6200;min-height:44px;font-size:15px;padding:4px 14px;border-radius:99px}
+#daily.done{--c:#22b260;--d:#168a48}
+#daily svg{width:20px;height:20px}#daily .fire{display:inline-flex;align-items:center;gap:2px}
 #grid button.cur{outline:4px solid #ff8a1f;outline-offset:2px}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:6}
-.hbtn{display:flex;gap:8px}
+.hbtn{display:flex;gap:8px;flex:none}
 #me{flex:none;width:48px;min-height:48px;padding:0;border-radius:50%;background:var(--panel);border:0;box-shadow:0 4px 0 var(--line);display:grid;place-items:center}
 #me canvas{width:40px;height:40px}
 #ovLv .card,#ovMe .card{max-height:88vh;overflow:auto}
@@ -111,7 +117,7 @@ h2{font-size:17px;margin:12px 0 6px;font-weight:700;color:#fff;-webkit-text-stro
   <header><div><h1>Gravitest</h1><span id="lvl">Nivel 1</span></div>
     <div class="hbtn"><button id="me" aria-label="Mi canica"><canvas width="80" height="80"></canvas></button>
     <button id="snd" aria-label="Sonido activado"><svg viewBox="0 0 24 24" fill="none" stroke="#3d8bff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#3d8bff"/><path id="sndw" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="sndx" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button></div></header>
-  <h2>Tus piezas</h2>
+  <div class="bar"><h2>Tus piezas</h2><button id="daily"></button></div>
   <div id="tray"></div>
   <div id="wrap"><canvas id="board" aria-label="Tablero de juego"></canvas></div>
   <div id="msg" role="status">¡Ayuda a la canica a bajar hasta la meta azul!</div>
@@ -135,7 +141,8 @@ h2{font-size:17px;margin:12px 0 6px;font-weight:700;color:#fff;-webkit-text-stro
 
 <div class="ov" id="ovLv"><div class="card">
   <h3>Niveles</h3>
-  <p>Supera un nivel para abrir el siguiente. Al acabar cada mundo, tu canica gana un premio.</p>
+  <p>Supera un nivel para abrir el siguiente. Cada 2 niveles, tu canica gana un premio.</p>
+  <p id="total"></p>
   <div id="grid"></div>
   <div class="acts"><button id="rnd" style="--c:#ff8a1f;--d:#cf6200">Tablero sorpresa</button><button id="closeLv" style="--c:#8fa3c9;--d:#6a7ea6">Cerrar</button></div>
 </div></div>
@@ -145,7 +152,7 @@ h2{font-size:17px;margin:12px 0 6px;font-weight:700;color:#fff;-webkit-text-stro
   <h3>¡Lo lograste!</h3>
   <p id="winTxt">La canica ha llegado abajo.</p>
   <div id="prize"><canvas width="144" height="144"></canvas><span></span></div>
-  <div class="acts"><button id="next" style="--c:#22b260;--d:#168a48">Siguiente nivel</button><button id="stay" style="--c:#8fa3c9;--d:#6a7ea6">Ver el tablero</button></div>
+  <div class="acts"><button id="next" style="--c:#22b260;--d:#168a48">Siguiente nivel</button><button id="share"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7"/></svg><span>Compartir</span></button><button id="stay" style="--c:#8fa3c9;--d:#6a7ea6">Ver el tablero</button></div>
 </div></div>
 <div class="ov" id="ovMe"><div class="card">
   <h3>Mi canica</h3>
@@ -359,6 +366,26 @@ function fxStep(){
 }
 let done=[];try{done=JSON.parse(localStorage.getItem('torreabajo-done')||'[]')}catch(e){}
 function saveDone(){try{localStorage.setItem('torreabajo-done',JSON.stringify(done))}catch(e){}}
+// Mejor resultado de cada nivel. Los superados antes de guardar estrellas cuentan como 1.
+const readObj=k=>{try{const o=JSON.parse(localStorage.getItem(k)||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}};
+const best=readObj('gravitest-stars');
+const starsOf=n=>best[n]||(done.includes(n)?1:0);
+function saveStars(n,v){if(v>(best[n]||0)){best[n]=v;try{localStorage.setItem('gravitest-stars',JSON.stringify(best))}catch(e){}}}
+// Reto del día: la fecha local es la semilla, así que el tablero es el mismo para todo el mundo
+const DAILY_LV=[27,3,6,11,14,19,22]; // dificultad por día, de domingo a sábado: el lunes es el más fácil
+const dayKey=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+const keyDate=k=>new Date(Math.floor(k/10000),Math.floor(k/100)%100-1,k%100,12);
+const prevKey=k=>{const d=keyDate(k);d.setDate(d.getDate()-1);return dayKey(d)};
+const today=()=>dayKey(new Date());
+let daily=0; // fecha del reto que se está jugando; 0 si no es un reto
+const dd=Object.assign({last:0,streak:0,stars:0},readObj('gravitest-daily'));
+const streakNow=()=>{const t=today();return dd.last===t||dd.last===prevKey(t)?dd.streak:0};
+function winDaily(k,v){
+  if(k<dd.last)return;
+  if(k===dd.last)dd.stars=Math.max(dd.stars,v);
+  else{dd.streak=dd.last===prevKey(k)?dd.streak+1:1;dd.last=k;dd.stars=v}
+  try{localStorage.setItem('gravitest-daily',JSON.stringify(dd))}catch(e){}
+}
 function msg(t,c){const m=$('#msg');m.textContent=t;m.className=c||''}
 function shade(hex,a){const n=parseInt(hex.slice(1),16);let r=n>>16,gg=n>>8&255,b=n&255;const t=a<0?0:255,p=Math.abs(a);r=Math.round(r+(t-r)*p);gg=Math.round(gg+(t-gg)*p);b=Math.round(b+(t-b)*p);return`rgb(${r},${gg},${b})`}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -374,8 +401,8 @@ function load(lv,seed,P){
   items=LV.tray.map((q,i)=>({id:i,t:q.t,h:q.h,at:null}));
   sel=null;hintCell=null;failCell=null;hints=0;
   if(!rand){try{localStorage.setItem('torreabajo-lv',lv)}catch(e){}}
-  $('#lvl').textContent=(rand?'Tablero sorpresa':'Mundo '+LV.w+' · '+WORLDS[LV.w-1].name+' · Nivel '+(LV.k+1)+' de '+PER)+' · '+items.length+(items.length===1?' pieza':' piezas');
-  msg(rand?'¡Un tablero sorpresa!':lv===1?'¡Pon la pieza que falta para que la canica llegue a la meta azul!':LV.k===0&&NEWP[LV.w]?NEWP[LV.w]:'¡Ayuda a la canica a bajar hasta la meta azul!');
+  $('#lvl').textContent=(daily?'Reto del día':rand?'Tablero sorpresa':'Mundo '+LV.w+' · '+WORLDS[LV.w-1].name+' · Nivel '+(LV.k+1)+' de '+PER)+' · '+items.length+(items.length===1?' pieza':' piezas');
+  msg(daily?(dd.last===daily?'¡Ya superaste el reto de hoy! Puedes repetirlo; mañana habrá otro.':'¡El reto del día! Hoy es el mismo tablero para todo el mundo.'):rand?'¡Un tablero sorpresa!':lv===1?'¡Pon la pieza que falta para que la canica llegue a la meta azul!':LV.k===0&&NEWP[LV.w]?NEWP[LV.w]:'¡Ayuda a la canica a bajar hasta la meta azul!');
   renderTray();scene();if(G.cs)size();
 }
 function place(it,x,y,r){grid[y][x]={k:'p',id:it.id,t:it.t,h:it.h,r:r||0,fixed:false,fx:{t0:performance.now(),k:'drop'}};it.at={x,y}}
@@ -934,10 +961,13 @@ function finish(res){
         pz.querySelector('span').textContent='¡Premio nuevo! '+won.map(q=>q.name+(q.desc?' ('+q.desc+')':'')).join(' y ')+'. Ya lo lleva puesto: puedes cambiarlo en «Mi canica».';
         setTimeout(SND.hint,600)}
       msg('¡La canica llegó a la meta!','good');
-      const n=hints===0?3:hints<=2?2:1,star=on=>`<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="${on?'#ffc928':'#d7deea'}" stroke="${on?'#e0a000':'#b8c2d4'}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+      const n=hints===0?3:hints<=2?2:1;
+      if(daily){winDaily(daily,n);dailyBtn()}else if(!rand)saveStars(LV.lv,n);
+      result={daily,rand,w:LV.w,k:LV.k+1,n,streak:dd.last===daily?dd.streak:0};$('#share span').textContent='Compartir';
+      const star=on=>`<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="${on?'#ffc928':'#d7deea'}" stroke="${on?'#e0a000':'#b8c2d4'}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
       $('#stars').innerHTML=[0,1,2].map(i=>star(i<n)).join('');
-      $('#winTxt').textContent=(hints?'Con '+hints+(hints===1?' pista. ':' pistas. '):'¡Sin pistas! ')+(rand?'Has resuelto un tablero sorpresa.':(LV.lv<TOTAL?'Nivel '+(LV.k+1)+' del Mundo '+LV.w+' superado.'+(LV.k===PER-1?' ¡Se abre el Mundo '+(LV.w+1)+'!':''):'¡Has superado los '+TOTAL+' niveles!'));
-      $('#next').textContent=rand||LV.lv===TOTAL?'Otro tablero sorpresa':LV.k===PER-1?'¡Ir al Mundo '+(LV.w+1)+'!':'Siguiente nivel';
+      $('#winTxt').textContent=(hints?'Con '+hints+(hints===1?' pista. ':' pistas. '):'¡Sin pistas! ')+(daily?'Reto del día superado.'+(result.streak>1?' ¡Llevas '+result.streak+' días seguidos!':' Vuelve mañana para empezar una racha.'):rand?'Has resuelto un tablero sorpresa.':(LV.lv<TOTAL?'Nivel '+(LV.k+1)+' del Mundo '+LV.w+' superado.'+(LV.k===PER-1?' ¡Se abre el Mundo '+(LV.w+1)+'!':''):'¡Has superado los '+TOTAL+' niveles!'));
+      $('#next').textContent=daily?'Volver a los niveles':rand||LV.lv===TOTAL?'Otro tablero sorpresa':LV.k===PER-1?'¡Ir al Mundo '+(LV.w+1)+'!':'Siguiente nivel';
       $('#ovWin').classList.add('show');$('#next').focus();
       confetti(innerWidth/2,innerHeight*.3,120);
     },reduce?450:1500);
@@ -1080,7 +1110,10 @@ $('#clear').onclick=()=>{if(anim)return;for(const it of items)if(it.at)unplace(i
 const unlocked=n=>n===1||done.includes(n-1);
 const topUnlocked=()=>{let n=1;while(n<TOTAL&&unlocked(n+1))n++;return n};
 const LOCK='<svg viewBox="0 0 24 24" fill="#fff"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="#fff" stroke-width="2.6"/></svg>';
+const mini=n=>'<span class="mini">'+[0,1,2].map(i=>'<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="'+(i<n?'#ffd23f':'rgba(0,0,0,.28)')+'"/></svg>').join('')+'</span>';
 function openLv(){
+  let sum=0;for(let n=1;n<=TOTAL;n++)sum+=starsOf(n);
+  $('#total').innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="#ffc928" stroke="#e0a000" stroke-width="1.5" stroke-linejoin="round"/></svg>'+sum+' de '+TOTAL*3+' estrellas';
   const gr=$('#grid');gr.innerHTML='';
   WORLDS.forEach((W,wi)=>{
     const w=wi+1,sec=document.createElement('section'),h=document.createElement('h4'),t=document.createElement('span'),sm=document.createElement('small');
@@ -1091,9 +1124,9 @@ function openLv(){
       const n=(w-1)*PER+k,b=document.createElement('button'),ok=unlocked(n);
       b.style.setProperty('--c',W.color);b.style.setProperty('--d',W.dark);
       b.className=(!ok?'locked ':done.includes(n)?'done ':'')+(!rand&&LV.lv===n?'cur':'');
-      if(ok)b.textContent=k;else{b.innerHTML=LOCK;b.disabled=true}
-      b.setAttribute('aria-label','Mundo '+w+', nivel '+k+(done.includes(n)?', superado':ok?'':', bloqueado'));
-      b.onclick=()=>{SND.click();rand=false;load(n,seedOf(n));$('#ovLv').classList.remove('show')};
+      if(ok)b.innerHTML='<span>'+k+'</span>'+(done.includes(n)?mini(starsOf(n)):'');else{b.innerHTML=LOCK;b.disabled=true}
+      b.setAttribute('aria-label','Mundo '+w+', nivel '+k+(done.includes(n)?', superado, '+starsOf(n)+' de 3 estrellas':ok?'':', bloqueado'));
+      b.onclick=()=>{SND.click();playLv(n);$('#ovLv').classList.remove('show')};
       lg.appendChild(b);
     }
     sec.append(h,lg);gr.appendChild(sec);
@@ -1101,7 +1134,28 @@ function openLv(){
   $('#ovLv').classList.add('show');
   const cur=gr.querySelector('.cur');if(cur)cur.scrollIntoView({block:'center'});
 }
-const randomLv=()=>{rand=true;const n=topUnlocked();load(n,1+Math.floor(Math.random()*1e9),params(n))};
+const playLv=n=>{rand=false;daily=0;load(n,seedOf(n))};
+function savedLv(){let n=1;try{n=Math.min(TOTAL,Math.max(1,parseInt(localStorage.getItem('torreabajo-lv'))||1))}catch(e){}return unlocked(n)?n:topUnlocked()}
+function playDaily(){const k=today(),lv=DAILY_LV[keyDate(k).getDay()];rand=true;daily=k;load(lv,k)}
+function dailyBtn(){
+  const b=$('#daily'),ok=dd.last===today(),n=streakNow();b.className=ok?'done':'';
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+(ok?'<path d="M5 12.5l4.5 4.5L19 7.5"/>':'<rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10.5h16M8.5 3v4M15.5 3v4"/>')+'</svg>Reto del día'+(n?'<span class="fire"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-2.500 1-4 2.500-5.500 0 2 .8 3 1.700 3.300C10 8.500 10 5 12 2z" fill="#ffd23f"/></svg>'+n+'</span>':'');
+  b.setAttribute('aria-label','Reto del día'+(ok?', superado':'')+(n?', racha de '+n+(n===1?' día':' días'):''));
+}
+// --- compartir ---
+let result=null;
+function shareText(r){
+  const url=(location.protocol==='https:'?location.origin+location.pathname.replace(/index\.html$/,''):'https://martamacfly.github.io/gravitest/')+(r.daily?'?reto':'');
+  const what=r.daily?'Reto del '+keyDate(r.daily).toLocaleDateString('es',{day:'numeric',month:'long'}):r.rand?'Tablero sorpresa':'Mundo '+r.w+', nivel '+r.k;
+  return'Gravitest · '+what+'\n'+'⭐'.repeat(r.n)+(r.n===3?' ¡Sin pistas!':'')+(r.streak>1?'\n🔥 Racha de '+r.streak+' días':'')+'\n'+(r.daily?'¿Puedes superarlo? ':'')+url;
+}
+async function share(){
+  if(!result)return;const text=shareText(result),lab=$('#share span');
+  if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text);lab.textContent='¡Copiado! Pégalo donde quieras'}
+  catch(e){prompt('Copia este texto para compartirlo:',text)}
+}
+const randomLv=()=>{rand=true;daily=0;const n=topUnlocked();load(n,1+Math.floor(Math.random()*1e9),params(n))};
 function itemPreview(cv2,item){
   const c=cv2.getContext('2d'),S=cv2.width,E={skin:null,head:null,eyes:null,face:null};let px=S*.5;const py=S*.62,r=S*.3;
   c.clearRect(0,0,S,S);
@@ -1141,13 +1195,16 @@ $('#closeMe').onclick=()=>{SND.click();$('#ovMe').classList.remove('show')};
 $('#closeLv').onclick=()=>{SND.click();$('#ovLv').classList.remove('show')};
 $('#snd').onclick=()=>{setMute(!muted);SND.click()};setMute(muted);
 $('#rnd').onclick=()=>{$('#ovLv').classList.remove('show');randomLv()};
-$('#next').onclick=()=>{$('#ovWin').classList.remove('show');if(rand||LV.lv===TOTAL)randomLv();else load(LV.lv+1,seedOf(LV.lv+1))};
+$('#next').onclick=()=>{$('#ovWin').classList.remove('show');if(daily)playLv(savedLv());else if(rand||LV.lv===TOTAL)randomLv();else playLv(LV.lv+1)};
+$('#share').onclick=()=>{SND.click();share()};
+$('#daily').onclick=()=>{if(anim)return;SND.click();if(daily===today()&&dd.last!==daily)msg('¡Ya estás en el reto de hoy!');else playDaily()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)dailyBtn()});
 $('#stay').onclick=()=>$('#ovWin').classList.remove('show');
 for(const o of document.querySelectorAll('.ov'))o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show')});
 
-let start=1;try{start=Math.min(TOTAL,Math.max(1,parseInt(localStorage.getItem('torreabajo-lv'))||1))}catch(e){}
-if(!unlocked(start))start=topUnlocked();
-load(start,seedOf(start));meIcon();
+// Los enlaces compartidos del reto llevan ?reto
+if(new URLSearchParams(location.search).has('reto')){history.replaceState(null,'',location.pathname);playDaily()}else playLv(savedLv());
+meIcon();dailyBtn();
 const ro=new ResizeObserver(size);ro.observe($('#wrap'));
 document.fonts&&document.fonts.ready.then(draw);
 const loop=()=>{if(!anim||anim.done)draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
