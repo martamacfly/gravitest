@@ -5,6 +5,7 @@ Juego de lógica para el móvil. Colocas y giras torres de colores de distintas 
 - 40 niveles en 5 mundos (Pradera, Bosque, Montaña, Cueva y Volcán). Cada nivel se abre al superar el anterior
 - Piezas que se van complicando: rectas y curvas, tobogán (Mundo 2), cruce (Mundo 3) y embudo (Mundo 4)
 - 21 premios para personalizar la canica, uno cada 2 niveles: colores (fresa, menta, oro, galaxia, arcoíris), cosas en la cabeza (gorra, gorro de fiesta, lazo, orejas de gato, casco vikingo, corona), gafas (redondas, de sol, antifaz), cara (bigote, pecas), estelas (corazones, estrellas, burbujas, arcoíris) y el poder de los prismáticos (ves por dónde irá). Se combinan en «Mi canica»
+- Tutorial jugando: una mano guía los dos primeros niveles y cada pieza nueva se presenta con una demostración animada
 - Pistas y tablero sorpresa (modo aleatorio)
 - Hasta 3 estrellas por nivel; se guarda el mejor resultado (120 en total)
 - Reto del día: el mismo tablero para todo el mundo, más difícil según avanza la semana, con racha de días seguidos

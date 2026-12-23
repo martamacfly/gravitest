@@ -87,6 +87,15 @@ h2{font-size:17px;margin:12px 0 6px;font-weight:700;color:#fff;-webkit-text-stro
 #grid button.cur{outline:4px solid #ff8a1f;outline-offset:2px}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:6}
 .hbtn{display:flex;gap:8px;flex:none}
+#hand{position:fixed;left:0;top:0;width:58px;height:58px;z-index:4;pointer-events:none;display:none}
+#hand.show{display:block}
+#hand svg{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 3px rgba(10,20,60,.45));transform-origin:35% 10%;animation:tapme 1s ease-in-out infinite}
+#hand::before{content:"";position:absolute;left:35%;top:8%;width:44px;height:44px;margin:-22px;border-radius:50%;border:4px solid #fff;animation:ring 1s ease-out infinite}
+@keyframes tapme{0%,100%{transform:translateY(9px)}50%{transform:none}}
+@keyframes ring{0%,45%{transform:scale(.3);opacity:0}55%{opacity:1}100%{transform:scale(1.15);opacity:0}}
+@media (prefers-reduced-motion:reduce){#hand svg,#hand::before{animation:none}}
+#demoCv{display:block;width:100%;max-width:290px;margin:0 auto 12px}
+.help button{width:100%;margin-top:12px}
 #me{flex:none;width:48px;min-height:48px;padding:0;border-radius:50%;background:var(--panel);border:0;box-shadow:0 4px 0 var(--line);display:grid;place-items:center}
 #me canvas{width:40px;height:40px}
 #ovLv .card,#ovMe .card{max-height:88vh;overflow:auto}
@@ -136,8 +145,9 @@ h2{font-size:17px;margin:12px 0 6px;font-weight:700;color:#fff;-webkit-text-stro
       <li><b>Tobogán</b> (Mundo 2): se entra por el agujero y se sale por abajo, por la flecha, a altura 1.</li>
       <li><b>Cruce</b> (Mundo 3): la canica lo atraviesa recto, incluso dos veces.</li>
       <li><b>Embudo</b> (Mundo 4): entra por cualquier lado y sale por la flecha.</li>
-    </ul></div>
+    </ul><button id="demos">Ver cómo funciona</button></div>
 </main>
+<div id="hand" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M13 7a4 4 0 0 1 8 0v14l1-.2a3.600 3.600 0 0 1 6.500 1.200 3.600 3.600 0 0 1 6 1.600 3.500 3.500 0 0 1 5.500 3V33c0 7-5 12-12 12h-3c-4.500 0-7.500-2-10-5.500L6.500 30.500c-2.500-4 2-7 5-4L13 28z" fill="#fff" stroke="#22305a" stroke-width="2.6" stroke-linejoin="round"/></svg></div>
 
 <div class="ov" id="ovLv"><div class="card">
   <h3>Niveles</h3>
@@ -161,6 +171,12 @@ h2{font-size:17px;margin:12px 0 6px;font-weight:700;color:#fff;-webkit-text-stro
   <p>Toca un premio para ponérselo o quitárselo.</p>
   <div id="meList"></div>
   <div class="acts"><button id="closeMe" style="--c:#8fa3c9;--d:#6a7ea6">Cerrar</button></div>
+</div></div>
+<div class="ov" id="ovDemo" role="dialog" aria-modal="true" aria-labelledby="demoT"><div class="card">
+  <h3 id="demoT"></h3>
+  <canvas id="demoCv" aria-hidden="true"></canvas>
+  <p id="demoP"></p>
+  <div class="acts"><button id="demoOk" style="--c:#22b260;--d:#168a48"></button></div>
 </div></div>
 <canvas id="fx"></canvas>
 
@@ -377,6 +393,7 @@ const dayKey=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
 const keyDate=k=>new Date(Math.floor(k/10000),Math.floor(k/100)%100-1,k%100,12);
 const prevKey=k=>{const d=keyDate(k);d.setDate(d.getDate()-1);return dayKey(d)};
 const today=()=>dayKey(new Date());
+const seen=readObj('gravitest-seen');let lastAct=0;
 let daily=0; // fecha del reto que se está jugando; 0 si no es un reto
 const dd=Object.assign({last:0,streak:0,stars:0},readObj('gravitest-daily'));
 const streakNow=()=>{const t=today();return dd.last===t||dd.last===prevKey(t)?dd.streak:0};
@@ -404,6 +421,7 @@ function load(lv,seed,P){
   $('#lvl').textContent=(daily?'Reto del día':rand?'Tablero sorpresa':'Mundo '+LV.w+' · '+WORLDS[LV.w-1].name+' · Nivel '+(LV.k+1)+' de '+PER)+' · '+items.length+(items.length===1?' pieza':' piezas');
   msg(daily?(dd.last===daily?'¡Ya superaste el reto de hoy! Puedes repetirlo; mañana habrá otro.':'¡El reto del día! Hoy es el mismo tablero para todo el mundo.'):rand?'¡Un tablero sorpresa!':lv===1?'¡Pon la pieza que falta para que la canica llegue a la meta azul!':LV.k===0&&NEWP[LV.w]?NEWP[LV.w]:'¡Ayuda a la canica a bajar hasta la meta azul!');
   renderTray();scene();if(G.cs)size();
+  lastAct=performance.now();newPieces();
 }
 function place(it,x,y,r){grid[y][x]={k:'p',id:it.id,t:it.t,h:it.h,r:r||0,fixed:false,fx:{t0:performance.now(),k:'drop'}};it.at={x,y}}
 function unplace(x,y){const c=grid[y][x];if(!c||c.k!=='p'||c.fixed)return;items[c.id].at=null;grid[y][x]=null}
@@ -896,8 +914,8 @@ function previewPath(){
 }
 function meIcon(){const c=$('#me canvas'),x=c.getContext('2d');x.clearRect(0,0,80,80);drawMarble(x,40,48,24,{alpha:1})}
 const WHY={off:'¡Uy! La canica se salió del tablero.',floor:'¡Plof! La canica se cayó al suelo: ahí no había ninguna torre.',rock:'¡Pum! La canica chocó con una roca.',channel:'¡Uy! El camino de la siguiente torre no miraba hacia la canica. Prueba a girarla.',high:'¡Esa torre es más alta! La canica no puede subir.',chute:'¡Uy! Al tobogán solo se entra por el lado del agujero. Prueba a girarlo.',funnel:'¡Uy! Por el lado de la flecha del embudo no se entra: es la salida. Prueba a girarlo.'};
-function pathPoints(res){
-  const S=LV.start,P=[];const ctr=(x,y,h)=>({x:x+.5,y:y+.5,h});
+function pathPoints(res,S=LV.start){
+  const P=[];const ctr=(x,y,h)=>({x:x+.5,y:y+.5,h});
   const edge=(x,y,d,h,k)=>({x:x+.5+DX[d]*.5*(k??1),y:y+.5+DY[d]*.5*(k??1),h});
   P.push(ctr(S.x,S.y,3),edge(S.x,S.y,S.dir,3));
   let ph=3;
@@ -1202,12 +1220,111 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)dailyBtn()
 $('#stay').onclick=()=>$('#ovWin').classList.remove('show');
 for(const o of document.querySelectorAll('.ov'))o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show')});
 
+// --- tutorial: una mano señala el siguiente toque en los niveles 1 y 2, y en el 3 recuerda que hay pistas ---
+const coachAt={k:''};
+function coachStep(){
+  if(rand||anim||drag||done.includes(LV.lv)||LV.lv>3||$('.ov.show'))return null;
+  if(LV.lv===3)return hints===0&&performance.now()-lastAct>20000?{k:'pista',el:$('#hint'),t:'¿No sale? Pulsa «Pista» y te enseño una pieza.'}:null;
+  if(sim(grid,LV.start).ok)return{k:'go',el:$('#go'),t:'¡El camino está listo! Suelta la canica.'};
+  const at=q=>grid[q.y][q.x],same=(c,q)=>c&&c.k==='p'&&c.t===q.t&&c.h===q.h;
+  const turn=LV.sol.find(q=>same(at(q),q)&&at(q).r!==q.r);
+  if(turn)return{k:'turn'+turn.x+turn.y,cell:turn,h:turn.h,t:'Toca la torre para girarla, hasta que su canal siga el camino.'};
+  const left=LV.sol.filter(q=>!same(at(q),q));
+  const here=sel!==null&&left.find(q=>q.t===items[sel].t&&q.h===items[sel].h);
+  if(here)return{k:'put'+here.x+here.y,cell:here,h:0,t:'Ahora toca esta casilla para colocarla.'};
+  const free=items.filter(i=>!i.at),i=free.findIndex(i=>left.some(q=>q.t===i.t&&q.h===i.h));
+  if(i>=0)return{k:'pick'+free[i].id,el:$('#tray').children[i],t:LV.lv===1?'La canica tiene que llegar a la meta azul. Toca esta pieza para cogerla.':'Toca esta pieza para cogerla.'};
+  return{k:'clear',el:$('#clear'),t:'Por ahí no llega. Pulsa «Recoger» y probamos otra vez.'};
+}
+function coach(){
+  const H=$('#hand'),q=G.cs?coachStep():null;
+  H.classList.toggle('show',!!q);
+  if(!q){coachAt.k='';return}
+  let x,y;
+  if(q.el){const b=q.el.getBoundingClientRect();x=b.left+b.width/2;y=b.top+b.height*.55}
+  else{const b=cv.getBoundingClientRect(),{cs,lf,ox,oy}=G;x=b.left+ox+(q.cell.x+.5)*cs-q.h*lf*SK;y=b.top+oy+(q.cell.y+.5)*cs-q.h*lf}
+  H.style.transform=`translate(${x-20}px,${y-5}px)`;
+  if(q.k===coachAt.k)return;
+  coachAt.k=q.k;
+  if($('#msg').className!=='bad')msg(q.t);   // si la canica acaba de fallar, se deja leer el motivo
+  if(y<40||y>innerHeight-50)scrollBy({top:y-innerHeight*(y<40?.25:.75),behavior:reduce?'auto':'smooth'});
+}
+document.addEventListener('pointerdown',()=>{lastAct=performance.now()});
+// --- demostraciones: la canica recorre un tablero de 3×3 en bucle ---
+const DEMO={
+  b:{name:'Cómo se juega',t:'Toca una pieza, toca una casilla y gírala hasta completar el camino. La canica baja o rueda en llano, ¡nunca sube!',rows:2,goal:[1,1],build:1,
+    cells:[[1,0,'c',2,2]],starts:[[0,0,1]]},
+  t:{name:'El tobogán',t:'La canica entra por el lado del agujero y sale por el de la flecha, abajo del todo.',rows:1,goal:[2,0],cells:[[1,0,'t',3,3]],starts:[[0,0,1]]},
+  x:{name:'El cruce',t:'La canica lo atraviesa siempre recto, y puede pasar por él dos veces.',rows:3,goal:[1,2],
+    cells:[[1,1,'x',2,0],[2,1,'c',2,3],[2,0,'c',2,2],[1,0,'c',2,1]],starts:[[0,1,1]]},
+  f:{name:'El embudo',t:'La canica puede entrar por cualquier lado, pero siempre sale por el de la flecha.',rows:3,goal:[2,1],cells:[[1,1,'f',2,1]],starts:[[0,1,1],[1,0,2],[1,2,0]]}
+};
+let demo=null;
+function demoRun(D,n){
+  const [x,y,dir]=D.starts[n%D.starts.length],start={x,y,dir,h:3},G0=Array.from({length:5},()=>Array(5).fill(null));
+  G0[y][x]={k:'start',h:3};G0[D.goal[1]][D.goal[0]]={k:'goal',h:1};
+  for(const [a,b,t,h,r] of D.cells)G0[b][a]={k:'p',t,h,r};
+  const P=pathPoints(sim(G0,start),start),seg=P.slice(1).map((b,i)=>Math.hypot(b.x-P[i].x,b.y-P[i].y)+Math.abs(b.h-P[i].h)*.22);
+  return{G0,start,P,seg,tot:seg.reduce((a,b)=>a+b,0)};
+}
+function demoDraw(D,R,t){
+  const c=$('#demoCv'),W=290,cs=W/3.7,lf=cs*.26,ox=cs*.5,oy=3*lf+cs*.12,H=oy+D.rows*cs+cs*.2,d=DPR(),x=c.getContext('2d');
+  if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d);c.style.aspectRatio=W+'/'+H}
+  x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
+  x.fillStyle='#8a5a33';rr(x,ox-cs*.12,oy-cs*.12,3*cs+cs*.24,D.rows*cs+cs*.24,cs*.16);x.fill();
+  for(let b=0;b<D.rows;b++)for(let a=0;a<3;a++){x.fillStyle='rgba(50,25,8,.4)';rr(x,ox+a*cs+cs*.07,oy+b*cs+cs*.07,cs*.86,cs*.86,cs*.12);x.fill()}
+  // en la de inicio, primero se coloca la pieza y se gira
+  const pre=D.build&&!reduce?2.6:.5,tm=reduce?0:t-pre,p=cs*.09,s=cs-2*p;
+  let q=Math.max(0,tm)*2.3,i=0;while(i<R.seg.length-1&&q>R.seg[i]){q-=R.seg[i];i++}
+  const A=R.P[i],B=R.P[i+1],f=Math.min(1,R.seg[i]?q/R.seg[i]:1),M={x:A.x+(B.x-A.x)*f,y:A.y+(B.y-A.y)*f,h:A.h+(B.h-A.h)*f,alpha:B.inside?.3:1},row=Math.min(D.rows-1,Math.floor(M.y));
+  for(let b=0;b<D.rows;b++){
+    for(let a=0;a<3;a++){
+      const k=R.G0[b][a];if(!k)continue;
+      let X=ox+a*cs+p,Y=oy+b*cs+p,turn=k.r;
+      if(D.build&&k.k==='p'&&!reduce){if(t<.7)continue;turn=t<1.3?0:t<1.9?1:2;if(t<.95)Y-=(1-(t-.7)/.25)**2*cs*.6}
+      shadow(x,X,Y,s,k.h,lf);
+      const bk=b>0&&R.G0[b-1][a];x.globalAlpha=bk&&k.h>bk.h-1?.6:1;
+      block(x,X,Y,s,k.h,lf,k.k==='p'?colOf(k.t,k.h):COL[k.k],k.k==='start'?{start:R.start.dir}:k.k==='goal'?{goal:true}:{t:k.t,r:turn});
+      x.globalAlpha=1;
+    }
+    if(b===row){const dx=B.x-A.x,dy=B.y-A.y,l=Math.hypot(dx,dy);if(l>.01)R.dir=[dx/l,dy/l];
+      drawMarble(x,ox+M.x*cs-M.h*lf*SK,oy+M.y*cs-M.h*lf-cs*.13,cs*.185,{alpha:M.alpha,mood:tm*2.3>R.tot?'happy':'idle',dx:R.dir?.[0]||0,dy:R.dir?.[1]||0});x.globalAlpha=1}
+  }
+  if(reduce)for(const P of R.P)disc(x,ox+P.x*cs-P.h*lf*SK,oy+P.y*cs-P.h*lf,cs*.05,'#fff');
+  return tm*2.3>R.tot+2.4;
+}
+function showDemos(list){
+  if(!list.length)return;
+  const D=DEMO[list[0]],me=demo={};let n=0,R=demoRun(D,0),t0=performance.now();
+  $('#demoT').textContent=D.name;$('#demoP').textContent=D.t;
+  const ok=$('#demoOk');ok.textContent=list.length>1?'Siguiente':'¡Entendido!';
+  ok.onclick=()=>{SND.click();$('#ovDemo').classList.remove('show');showDemos(list.slice(1))};
+  seen[list[0]]=1;try{localStorage.setItem('gravitest-seen',JSON.stringify(seen))}catch(e){}
+  $('#ovDemo').classList.add('show');ok.focus({preventScroll:true});
+  const step=()=>{
+    if(demo!==me||!$('#ovDemo').classList.contains('show'))return;
+    const now=performance.now();
+    if(demoDraw(D,R,(now-t0)/1000)){R=demoRun(D,++n);t0=now}
+    if(!reduce)requestAnimationFrame(step);
+  };
+  step();
+}
+// Lo que se enseña la primera vez que sale. Quien ya pasó el nivel donde aparece una pieza no la necesita.
+const FIRST={t:9,x:17,f:25};
+function newPieces(){
+  const L=[];
+  if(rand&&!done.length&&!seen.b)L.push('b');
+  for(const t in FIRST)if(!seen[t]&&!done.includes(FIRST[t])&&items.some(i=>i.t===t))L.push(t);
+  showDemos(L);
+}
+$('#demos').onclick=()=>{if(!anim){SND.click();showDemos(['b','t','x','f'])}};
+
 // Los enlaces compartidos del reto llevan ?reto
 if(new URLSearchParams(location.search).has('reto')){history.replaceState(null,'',location.pathname);playDaily()}else playLv(savedLv());
 meIcon();dailyBtn();
 const ro=new ResizeObserver(size);ro.observe($('#wrap'));
 document.fonts&&document.fonts.ready.then(draw);
-const loop=()=>{if(!anim||anim.done)draw();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+const loop=()=>{if(!anim||anim.done)draw();coach();requestAnimationFrame(loop)};requestAnimationFrame(loop);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 }
