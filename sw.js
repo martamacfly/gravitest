@@ -1,7 +1,7 @@
 // Service worker de Gravitest: permite instalar la app y jugar sin conexión.
 // Sube VERSION cuando cambien los archivos de la lista para renovar la caché.
-const VERSION = 'gravitest-v9';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/logo.svg'];
+const VERSION = 'gravitest-v10';
+const FILES = ['./', './index.html', './board3d.js?v=10', './vendor/three.module.min.js', './vendor/three.core.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/logo.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

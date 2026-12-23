@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Gravitest es un juego de lógica para el móvil: colocas y giras torres de colores de distintas alturas en un tablero de madera de 5×5 y sueltas una canica que debe bajar desde la torre morada hasta la meta azul. La canica solo baja o rueda en llano, nunca sube. Tiene 12 niveles, pistas y modo aleatorio; es un puzle de canicas y laberinto por gravedad.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#3fb0f5">
+<link rel="modulepreload" href="board3d.js?v=10"><link rel="modulepreload" href="vendor/three.module.min.js"><link rel="modulepreload" href="vendor/three.core.min.js">
 <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -36,8 +37,13 @@ h1{font-size:42px;line-height:1.05;margin:0;font-weight:700;color:#fff;-webkit-t
 #snd{flex:none;width:48px;min-height:48px;padding:0;border-radius:50%;background:var(--panel);border:0;box-shadow:0 4px 0 var(--line);display:grid;place-items:center}
 #snd svg{width:26px;height:26px}
 #wrap{margin-top:8px;position:relative}
-canvas#board{display:block;width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-canvas#board.shake{animation:sh .45s}
+#board3{display:none;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;border-radius:24px}
+#wrap.v3{margin:4px -10px 0}#wrap.v3 #board3{display:block}#wrap.v3 #board{touch-action:pan-y;cursor:grab}
+#wrap.wait{opacity:0}
+.vbtn{display:none;position:absolute;top:6px;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:var(--panel);color:#3d8bff;box-shadow:0 3px 0 var(--line)}
+#wrap.v3 .vbtn{display:grid;place-items:center}#wrap.v3 #home{left:10px;transition:opacity .2s}#wrap.v3 #home.off{opacity:0;pointer-events:none}#cam{right:10px}#cam[aria-pressed=false]{color:var(--soft)}#cam[aria-pressed=true] .no{display:none}
+canvas#board{position:relative;display:block;width:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#wrap.shake{animation:sh .45s}
 @keyframes sh{20%{transform:translateX(-8px) rotate(-1deg)}40%{transform:translateX(7px) rotate(1deg)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
 #msg{position:relative;min-height:52px;margin:8px 0 12px;padding:12px 16px;border-radius:20px;background:var(--panel);font-size:17px;font-weight:500;box-shadow:0 4px 0 var(--line)}
 #msg::before{content:"";position:absolute;top:-9px;left:34px;border:10px solid transparent;border-top:0;border-bottom-color:var(--panel)}
@@ -128,7 +134,9 @@ h2{font-size:17px;margin:12px 0 6px;font-weight:700;color:#fff;-webkit-text-stro
     <button id="snd" aria-label="Sonido activado"><svg viewBox="0 0 24 24" fill="none" stroke="#3d8bff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#3d8bff"/><path id="sndw" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="sndx" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button></div></header>
   <div class="bar"><h2>Tus piezas</h2><button id="daily"></button></div>
   <div id="tray"></div>
-  <div id="wrap"><canvas id="board" aria-label="Tablero de juego"></canvas></div>
+  <div id="wrap" class="wait"><canvas id="board3" aria-hidden="true"></canvas><canvas id="board" aria-label="Tablero de juego"></canvas>
+    <button id="home" class="vbtn off" aria-label="Volver a la vista normal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7M6.5 9.5V20h11V9.5"/></svg></button>
+    <button id="cam" class="vbtn" aria-label="La cámara sigue a la canica" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="11" rx="2.5"/><path d="M15 11l6-3v9l-6-3"/><path class="no" d="M3 3l18 18"/></svg></button></div>
   <div id="msg" role="status">¡Ayuda a la canica a bajar hasta la meta azul!</div>
   <div class="row">
     <button class="big" id="go"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l12-7.5z"/></svg>¡Soltar canica!</button>
@@ -140,6 +148,7 @@ h2{font-size:17px;margin:12px 0 6px;font-weight:700;color:#fff;-webkit-text-stro
     <ul>
       <li>Toca una pieza y luego una casilla vacía.</li>
       <li>Toca una pieza del tablero para girarla. Déjala pulsada y arrástrala para moverla; si la sueltas fuera del tablero o sin moverla, vuelve arriba.</li>
+      <li>Desliza el dedo de lado sobre el tablero para girarlo y pellizca para acercarte. El botón de la cámara decide si sigue a la canica.</li>
       <li>La canica solo baja o rueda en llano: ¡nunca sube!</li>
       <li>Los puntitos dicen lo alta que es cada torre. Las que tienen clavos no se mueven.</li>
       <li><b>Tobogán</b> (Mundo 2): se entra por el agujero y se sale por abajo, por la flecha, a altura 1.</li>
@@ -340,6 +349,7 @@ else{
 const $=s=>document.querySelector(s);
 const COL={s1:'#f2c230',s2:'#f6893a',s3:'#e2463a',c1:'#3bb4c2',c2:'#ee6aa6',c3:'#94c844',t2:'#7ad3a8',t3:'#3fae7d',x1:'#d6c3ff',x2:'#b39dfa',x3:'#9277ef',f1:'#ffb3a7',f2:'#ff8f7a',f3:'#f2674f',start:'#8a4fd6',goal:'#2f6fe0'};
 const cv=$('#board'),g=cv.getContext('2d');
+let V3=null,follow=true;try{follow=localStorage.getItem('gravitest-cam')!=='0'}catch(e){}
 let LV,grid,items,sel=null,anim=null,hintCell=null,failCell=null,rand=false,G={},hints=0;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // --- sonido (sintetizado, sin archivos) ---
@@ -436,12 +446,13 @@ function renderTray(){
     b.setAttribute('aria-label',NAMES[it.t]+' de altura '+it.h);
     const c=document.createElement('canvas'),dpr=window.devicePixelRatio||1;
     c.width=68*dpr;c.height=82*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
-    const s=40,lf=10;shadow(x,16,34,s,it.h,lf*.4);block(x,16,34,s,it.h,lf,colOf(it.t,it.h),{t:it.t,r:0});
+    const s=40,lf=10;if(V3)V3.icon(x,it.t,it.h,68,82);else{shadow(x,16,34,s,it.h,lf*.4);block(x,16,34,s,it.h,lf,colOf(it.t,it.h),{t:it.t,r:0})}
     b.appendChild(c);
     b.onclick=()=>{if(anim)return;sel=sel===it.id?null:it.id;renderTray();draw();
       if(sel!==null){SND.pick();msg('¡Bien! Ahora toca una casilla vacía del tablero.')}else SND.back()};
     tr.appendChild(b);
   }
+  if(V3&&G.cs)draw();   // las fotos de las piezas se hacen en el lienzo 3D: hay que repintarlo
 }
 
 const SK=.4;
@@ -673,7 +684,28 @@ function scene(){
 }
 darkMq.addEventListener('change',()=>scene());
 
+// punto de la pantalla que corresponde a una posición del tablero
+function PT(x,y,h){return V3?V3.project(x,y,Math.max(0,h),h>0?.1:0):[G.ox+x*G.cs-h*G.lf*SK,G.oy+y*G.cs-h*G.lf]}
+function size3(){
+  const W=$('#wrap').clientWidth,H=Math.round(W*.98),dpr=window.devicePixelRatio||1;if(!W)return;
+  G={W,H,cs:W/6.4,lf:0,fr:0,ox:0,oy:0};
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';g.setTransform(dpr,0,0,dpr,0,0);
+  V3.resize(W,H);scene();draw();
+}
+function draw3(){
+  const now=performance.now(),{W,H}=G;let hop=0,squash=0;
+  const M=anim||{x:LV.start.x+.5,y:LV.start.y+.5,h:3,alpha:1,mood:'idle',dx:DX[LV.start.dir],dy:DY[LV.start.dir]};
+  if(!anim&&!reduce)hop=Math.abs(Math.sin(now/260))*.35;
+  if(M.party){const t=(now-M.party)/1000;hop=Math.abs(Math.sin(t*Math.PI*2.4))*.9*Math.max(0,1-t/1.6)}
+  if(M.squash&&!reduce){const k=(now-M.squash)/260;if(k<1)squash=Math.sin(k*Math.PI)*(1-k*.5)}
+  V3.render({LV,grid,M,now,hop,squash,sel,hintCell,failCell,follow:follow&&!!anim,worn:{...worn(),trail:wear('trail')},pulse:reduce?.7:.55+.45*Math.sin(now/260),
+    drag:drag&&{c:drag.c,to:drag.to,px:drag.px,py:drag.py-(drag.touch?G.cs*.75:0),ok:!drag.to||!grid[drag.to.y][drag.to.x]||movable(grid[drag.to.y][drag.to.x])}});
+  $('#home').classList.toggle('off',!V3.moved()||!!anim);
+  g.clearRect(0,0,W,H);previewPath();drawFx();
+  if(!anim&&!drag){tag(LV.start.x,LV.start.y,3,'Salida',COL.start);tag(LV.goal.x,LV.goal.y,LV.goal.h,'Meta',COL.goal)}
+}
 function size(){
+  if(V3)return size3();
   const W=$('#wrap').clientWidth,dpr=window.devicePixelRatio||1;
   const cs=W/5.9,lf=cs*.26,fr=cs*.3,p=cs*.09;
   // margen superior justo para lo que asoma por encima del tablero en este nivel
@@ -689,6 +721,7 @@ function size(){
 }
 function draw(){
   if(!G.cs||!LV)return;
+  if(V3)return draw3();
   const {W,H,cs,lf,fr,ox,oy}=G;
   g.clearRect(0,0,W,H);
   sprite(g,'board'+LV.w,0,0,0,0,W,H,paintBoard);
@@ -729,7 +762,8 @@ function draw(){
 function goalGlow(x,y,s,now){if(reduce)return;const f=now/1500%1;g.save();g.globalAlpha=(1-f)*.8;g.strokeStyle='#ffe98a';g.lineWidth=s*.05*(1-f*.5);g.beginPath();g.arc(x,y,s*(.3+.22*f),0,7);g.stroke();g.restore()}
 function tag(x,y,h,t,col){
   const {cs,lf,ox,oy}=G,p=cs*.09;
-  const cx=ox+x*cs+cs/2-h*lf*SK,ty=oy+y*cs+p-h*lf-cs*.2;
+  let cx=ox+x*cs+cs/2-h*lf*SK,ty=oy+y*cs+p-h*lf-cs*.2;
+  if(V3){[cx,ty]=V3.project(x+.5,y+.5,h,h===3?.8:.62);cx=Math.max(cs*.45,Math.min(G.W-cs*.45,cx));ty=Math.max(cs*.18,ty)}
   g.font=`600 ${Math.max(12,cs*.22)}px Fredoka,sans-serif`;g.textAlign='center';g.textBaseline='middle';
   const w=g.measureText(t).width+cs*.2,hh=cs*.3;
   rr(g,cx-w/2,ty-hh/2,w,hh,hh/2);g.strokeStyle='#fff';g.lineWidth=3;g.stroke();g.fillStyle=lin(g,0,ty-hh/2,0,ty+hh/2,shade(col,.18),shade(col,-.12));g.fill();g.fillStyle=shade(col,-.12);
@@ -778,7 +812,8 @@ const SKINS={rojo:['#ffe3e6','#ff6b7f','#c2283c'],menta:['#eafff6','#5fd9ae','#1
 function drawMarble(c,px,py,r,a,E){
   E=E||worn();
   c.globalAlpha=a.alpha??1;
-  if(E.skin==='arcoiris'){
+  if(E.noBall){}   // en 3D la bola es de verdad: aquí solo la cara y los accesorios
+  else if(E.skin==='arcoiris'){
     const lg=c.createLinearGradient(px-r,py-r,px+r,py+r);RAIN.forEach((k,i)=>lg.addColorStop(i/5,k));
     c.fillStyle=lg;c.beginPath();c.arc(px,py,r,0,7);c.fill();
     const hl=c.createRadialGradient(px-r*.4,py-r*.45,r*.05,px-r*.3,py-r*.3,r*.8);hl.addColorStop(0,'rgba(255,255,255,.85)');hl.addColorStop(1,'rgba(255,255,255,0)');
@@ -790,8 +825,8 @@ function drawMarble(c,px,py,r,a,E){
     if(E.skin==='galaxia'){c.fillStyle='#fff';for(const [u,v,z] of[[-.45,.3,.06],[.38,.45,.05],[.55,-.1,.07],[-.1,.6,.04],[.2,.25,.04],[-.6,-.05,.05],[.05,-.6,.04]]){c.beginPath();c.arc(px+u*r,py+v*r,z*r,0,7);c.fill()}}
   }
   // cristal: luz reflejada abajo y brillo arriba
-  c.fillStyle=lin(c,0,py+r*.35,0,py+r,'rgba(255,255,255,0)','rgba(255,255,255,.38)');c.beginPath();c.arc(px,py,r*.94,0,7);c.fill();
-  c.fillStyle='rgba(255,255,255,.88)';c.beginPath();c.ellipse(px-r*.42,py-r*.62,r*.24,r*.13,-.6,0,7);c.fill();
+  if(!E.noBall){c.fillStyle=lin(c,0,py+r*.35,0,py+r,'rgba(255,255,255,0)','rgba(255,255,255,.38)');c.beginPath();c.arc(px,py,r*.94,0,7);c.fill();
+  c.fillStyle='rgba(255,255,255,.88)';c.beginPath();c.ellipse(px-r*.42,py-r*.62,r*.24,r*.13,-.6,0,7);c.fill()}
   const lx=(a.dx||0)*r*.12,ly=(a.dy||0)*r*.12,ink='#1f2a4a';
   if(E.eyes==='antifaz'){c.fillStyle='#22223a';rr(c,px-r*.8+lx,py-r*.36+ly,r*1.6,r*.46,r*.22);c.fill()}
   if(E.eyes==='gafas'){
@@ -877,7 +912,7 @@ function drawFx(){
   for(const p of puffs){
     const t=(now-p.t0)/1000,f=(now-p.t0)/p.life;if(t<0)continue;
     const x=p.x+p.vx*t,y=p.y+p.vy*t,h=Math.max(0,p.h+p.vh*t-(p.k==='spark'?3.2*t*t:0));
-    const sx=ox+x*cs-h*lf*SK,sy=oy+y*cs-h*lf;
+    const [sx,sy]=PT(x,y,h);
     g.globalAlpha=Math.max(0,1-f);
     if(p.k==='ring'){const m=p.big?1.6:1;g.strokeStyle=p.c;g.lineWidth=Math.max(2,cs*.06*(1-f));g.beginPath();g.ellipse(sx,sy,cs*(.12+.5*f)*m,cs*(.06+.26*f)*m,0,0,7);g.stroke()}
     else if(p.k==='spark'){g.fillStyle=p.c;star5(g,sx,sy-cs*.1,cs*.09,cs*.04)}
@@ -905,12 +940,12 @@ function marble(a){
 }
 function previewPath(){
   if(anim||!wear('path'))return;
-  const {cs,lf,ox,oy}=G,res=sim(grid,LV.start),P=pathPoints(res);
+  const {cs}=G,res=sim(grid,LV.start),P=pathPoints(res),up=V3?0:cs*.05;
   g.fillStyle='rgba(255,255,255,.9)';g.strokeStyle='rgba(31,42,74,.5)';g.lineWidth=1;
   for(let i=1;i<P.length;i++){const A=P[i-1],B=P[i],n=Math.max(1,Math.round(Math.hypot(B.x-A.x,B.y-A.y)/.2));
-    for(let j=0;j<n;j++){const f=j/n,x=A.x+(B.x-A.x)*f,y=A.y+(B.y-A.y)*f,h=Math.max(0,A.h+(B.h-A.h)*f);
-      g.beginPath();g.arc(ox+x*cs-h*lf*SK,oy+y*cs-h*lf-cs*.05,cs*.035,0,7);g.fill();g.stroke()}}
-  const E=P[P.length-1];g.fillStyle=res.ok?'#22b260':'#ff5a4e';g.beginPath();g.arc(ox+E.x*cs-Math.max(0,E.h)*lf*SK,oy+E.y*cs-Math.max(0,E.h)*lf-cs*.05,cs*.08,0,7);g.fill();
+    for(let j=0;j<n;j++){const f=j/n,[x,y]=PT(A.x+(B.x-A.x)*f,A.y+(B.y-A.y)*f,Math.max(0,A.h+(B.h-A.h)*f));
+      g.beginPath();g.arc(x,y-up,cs*.035,0,7);g.fill();g.stroke()}}
+  const E=P[P.length-1],[x,y]=PT(E.x,E.y,Math.max(0,E.h));g.fillStyle=res.ok?'#22b260':'#ff5a4e';g.beginPath();g.arc(x,y-up,cs*.08,0,7);g.fill();
 }
 function meIcon(){const c=$('#me canvas'),x=c.getContext('2d');x.clearRect(0,0,80,80);drawMarble(x,40,48,24,{alpha:1})}
 const WHY={off:'¡Uy! La canica se salió del tablero.',floor:'¡Plof! La canica se cayó al suelo: ahí no había ninguna torre.',rock:'¡Pum! La canica chocó con una roca.',channel:'¡Uy! El camino de la siguiente torre no miraba hacia la canica. Prueba a girarla.',high:'¡Esa torre es más alta! La canica no puede subir.',chute:'¡Uy! Al tobogán solo se entra por el lado del agujero. Prueba a girarlo.',funnel:'¡Uy! Por el lado de la flecha del embudo no se entra: es la salida. Prueba a girarlo.'};
@@ -924,7 +959,7 @@ function pathPoints(res,S=LV.start){
     if(hin!==ph)P.push(edge(s.x,s.y,e,hin));
     if(s.goal){P.push(ctr(s.x,s.y,hin));break}
     if(s.t==='t')P.push(ctr(s.x,s.y,hin),{...ctr(s.x,s.y,1),inside:1},{...edge(s.x,s.y,s.o,1),inside:1});
-    else if(s.t==='c'){const k=(1-Math.SQRT1_2)*.5;P.push({x:s.x+.5+(DX[e]+DX[s.o])*k,y:s.y+.5+(DY[e]+DY[s.o])*k,h:hin})}
+    else if(s.t==='c'){const r=.41,kx=s.x+.5+(DX[e]+DX[s.o])*r,ky=s.y+.5+(DY[e]+DY[s.o])*r;for(let i=0;i<=8;i++){const a=i/8*Math.PI/2;P.push({x:kx-DX[s.o]*r*Math.cos(a)-DX[e]*r*Math.sin(a),y:ky-DY[s.o]*r*Math.cos(a)-DY[e]*r*Math.sin(a),h:hin})}}
     else P.push(ctr(s.x,s.y,hin));
     P.push(edge(s.x,s.y,s.o,s.h));ph=s.h;
   }
@@ -943,7 +978,7 @@ function release(){
   const res=sim(grid,LV.start),P=pathPoints(res);
   const seg=[];let tot=0;
   for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];const l=Math.hypot(b.x-a.x,b.y-a.y)+Math.abs(b.h-a.h)*.22;seg.push(l);tot+=l}
-  const speed=reduce?40:3.2;let t0=null,last=-1;
+  const speed=reduce?40:V3&&follow?2.5:3.2;let t0=null,last=-1;
   anim={x:P[0].x,y:P[0].y,h:P[0].h,alpha:1,trail:[],mood:'idle'};
   msg('¡Allá va!');$('#go').disabled=true;SND.go();
   const step=ts=>{
@@ -956,8 +991,8 @@ function release(){
       if(last>=0)for(let j=last;j<i;j++){const a0=P[j],b0=P[j+1];if(b0.h<a0.h-.01&&!b0.inside&&!b0.fade)land(b0,a0.h-b0.h)}
       last=i;if(b.h<A.h-.01){if(b.h<=0)anim.mood='oh';else SND.drop()}else if(Math.hypot(b.x-A.x,b.y-A.y)>.2)SND.tick();
       const dx=b.x-A.x,dy=b.y-A.y,l=Math.hypot(dx,dy);if(l>.01){anim.dx=dx/l;anim.dy=dy/l}}
-    anim.trail.push({x:anim.x,y:anim.y,h:anim.h,n:anim.tn=(anim.tn||0)+1});if(anim.trail.length>(wear('trail')?12:7))anim.trail.shift();
-    anim.x=A.x+(b.x-A.x)*f;anim.y=A.y+(b.y-A.y)*f;anim.h=A.h+(b.h-A.h)*f;anim.alpha=b.fade?1-f:b.inside?.3:1;
+    anim.trail.push({x:anim.x,y:anim.y,h:anim.h,inside:anim.inside,n:anim.tn=(anim.tn||0)+1});if(anim.trail.length>(wear('trail')?12:7))anim.trail.shift();
+    anim.x=A.x+(b.x-A.x)*f;anim.y=A.y+(b.y-A.y)*f;{const v=A.x===b.x&&A.y===b.y&&b.h<A.h;anim.falling=v&&!b.inside;anim.inside=!!b.inside;anim.h=A.h+(b.h-A.h)*(v?f*f:f)}anim.alpha=b.fade?1-f:b.inside?.3:1;
     draw();requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -966,8 +1001,8 @@ function finish(res){
   $('#go').disabled=false;
   if(res.ok){
     SND.win();anim.done=true;anim.party=performance.now();anim.mood='happy';goalParty({x:anim.x,y:anim.y,h:anim.h});
-    const rc=cv.getBoundingClientRect(),{cs,lf,ox,oy}=G;
-    confetti(rc.left+ox+anim.x*cs-anim.h*lf*SK,rc.top+oy+anim.y*cs-anim.h*lf,70);
+    const rc=cv.getBoundingClientRect();
+    const [hx,hy]=PT(anim.x,anim.y,anim.h);confetti(rc.left+hx,rc.top+hy,70);
     setTimeout(()=>{anim=null;draw();
       const first=!rand&&!done.includes(LV.lv);
       if(first){done.push(LV.lv);saveDone()}
@@ -993,7 +1028,7 @@ function finish(res){
     failCell=res.at.x>=0&&res.at.y>=0&&res.at.x<5&&res.at.y<5?{x:res.at.x,y:res.at.y}:null;
     msg(WHY[res.why],'bad');anim.mood='oh';
     (['high','channel','chute','funnel'].includes(res.why)?SND.bonk:SND.thud)();setTimeout(SND.fail,150);
-    if(!reduce){cv.classList.remove('shake');void cv.offsetWidth;cv.classList.add('shake')}
+    if(!reduce){const wr=$('#wrap');wr.classList.remove('shake');void wr.offsetWidth;wr.classList.add('shake')}
     anim.done=true;if(res.why==='off')buzz(160);else if(!['high','channel','chute','funnel'].includes(res.why))land({x:anim.x,y:anim.y,h:0},1);else buzz([30,40,30]);
     setTimeout(()=>{anim=null;draw()},1100);
   }
@@ -1018,6 +1053,7 @@ function hint(){
   hintCell=null;SND.click();msg('¡Todo listo! Pulsa «Soltar canica».');draw();
 }
 function cellAt(px,py){
+  if(V3)return V3.pick(px,py,grid);
   const {cs,lf,ox,oy}=G,p=cs*.09,s=cs-2*p;
   const bx=Math.floor((px-ox)/cs),by=Math.floor((py-oy)/cs);
   const base=bx>=0&&by>=0&&bx<5&&by<5?{x:bx,y:by}:null;
@@ -1055,7 +1091,7 @@ const movable=c=>c&&c.k==='p'&&!c.fixed;
 const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 // levanta la pieza pulsada para arrastrarla
 function liftPiece(){
-  const {cl}=press,c=grid[cl.y][cl.x];if(!movable(c))return false;
+  const {cl}=press;if(!cl)return false;const c=grid[cl.y][cl.x];if(!movable(c))return false;
   press.long=true;grid[cl.y][cl.x]=null;sel=null;hintCell=null;failCell=null;
   drag={c,from:cl,px:press.px,py:press.py,moved:false,touch:press.touch,to:null};dragTarget();
   SND.pick();renderTray();draw();msg('Arrástrala a otra casilla. Si la sueltas fuera del tablero, vuelve arriba.');
@@ -1065,6 +1101,7 @@ function liftPiece(){
 // casilla sobre la que caería: la de la base de la pieza flotante (en táctil va por encima del dedo, para que se vea)
 function dragTarget(){
   const {cs,ox,oy}=G,fy=drag.py-(drag.touch?cs*.75:0);
+  if(V3){drag.to=V3.base(drag.px,fy);return}
   const bx=Math.floor((drag.px-ox)/cs),by=Math.floor((fy-oy)/cs);
   drag.to=bx>=0&&by>=0&&bx<5&&by<5?{x:bx,y:by}:null;
 }
@@ -1092,9 +1129,16 @@ function dropPiece(cancel){
   }
   renderTray();draw();
 }
+// dedos sobre el tablero (solo en 3D): uno gira la vista, dos acercan o alejan
+const fingers=new Map();let pinch=0;
+const spread=()=>{const [a,b]=[...fingers.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
 cv.addEventListener('pointerdown',e=>{
-  if(anim||press||drag)return;
-  const pt=pos(e),hb=cellAt(pt.x,pt.y);if(!hb)return;
+  const pt=pos(e);
+  if(V3){fingers.set(e.pointerId,pt);
+    if(fingers.size===2&&!drag&&!anim){if(press){clearTimeout(press.tm);press=null}pinch=spread();return}}   // dos dedos: zoom
+  if(anim||press||drag||fingers.size>1)return;
+  const hb=cellAt(pt.x,pt.y);
+  if(!hb){if(V3){press={cl:null,id:e.pointerId,x0:pt.x,y0:pt.y,px:pt.x,py:pt.y,touch:e.pointerType!=='mouse'};try{cv.setPointerCapture(e.pointerId)}catch(_){}}return}
   // con una pieza elegida, si debajo del dedo hay una casilla libre tapada por una torre, va ahí
   const bc=hb.base&&grid[hb.base.y][hb.base.x],hc=grid[hb.hit.y][hb.hit.x];
   let cl=hb.hit;
@@ -1105,23 +1149,30 @@ cv.addEventListener('pointerdown',e=>{
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
 });
 cv.addEventListener('pointermove',e=>{
+  if(fingers.has(e.pointerId))fingers.set(e.pointerId,pos(e));
+  if(pinch&&fingers.size===2){const d=spread();V3.zoom(d/pinch);pinch=d;return}
   if(!press||e.pointerId!==press.id)return;
-  const pt=pos(e),far=Math.hypot(pt.x-press.x0,pt.y-press.y0)>9;press.px=pt.x;press.py=pt.y;
+  const pt=pos(e),ox=press.px,oy=press.py,far=Math.hypot(pt.x-press.x0,pt.y-press.y0)>9;press.px=pt.x;press.py=pt.y;
   if(drag){drag.px=pt.x;drag.py=pt.y;if(far)drag.moved=true;dragTarget();return}
-  if(far&&!press.dead){
+  if(press.dead){if(V3)V3.orbit(pt.x-ox,pt.y-oy);return}
+  if(far){
     if(!press.touch&&liftPiece()){drag.moved=true;dragTarget();return}   // con ratón se arrastra sin esperar
     clearTimeout(press.tm);press.dead=true;                              // con el dedo, es un deslizar: ni toque ni arrastre
   }
 });
 // mientras se arrastra, que la página no se desplace
 cv.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
-const endPress=e=>{if(!press||e.pointerId!==press.id)return;clearTimeout(press.tm);
+const endPress=e=>{fingers.delete(e.pointerId);if(fingers.size<2)pinch=0;if(!press||e.pointerId!==press.id)return;clearTimeout(press.tm);
   if(drag)dropPiece(e.type==='pointercancel');
-  else if(e.type==='pointerup'&&!press.long&&!press.dead)tap(press.cl.x,press.cl.y);
+  else if(e.type==='pointerup'&&press.cl&&!press.long&&!press.dead)tap(press.cl.x,press.cl.y);
   press=null};
 cv.addEventListener('pointerup',endPress);cv.addEventListener('pointercancel',endPress);
+cv.addEventListener('wheel',e=>{if(V3&&e.ctrlKey){e.preventDefault();V3.zoom(Math.exp(-e.deltaY*.004))}},{passive:false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 
+$('#home').onclick=()=>{SND.click();V3.home()};
+const setFollow=f=>{follow=f;$('#cam').setAttribute('aria-pressed',f);try{localStorage.setItem('gravitest-cam',f?'1':'0')}catch(e){}};setFollow(follow);
+$('#cam').onclick=()=>{setFollow(!follow);SND.click();msg(follow?'La cámara seguirá a la canica.':'La cámara se queda quieta.')};
 $('#go').onclick=release;
 $('#hint').onclick=hint;
 $('#clear').onclick=()=>{if(anim)return;for(const it of items)if(it.at)unplace(it.at.x,it.at.y);sel=null;hintCell=null;failCell=null;renderTray();draw();SND.back();msg('Todas las piezas vuelven arriba.')};
@@ -1242,7 +1293,7 @@ function coach(){
   if(!q){coachAt.k='';return}
   let x,y;
   if(q.el){const b=q.el.getBoundingClientRect();x=b.left+b.width/2;y=b.top+b.height*.55}
-  else{const b=cv.getBoundingClientRect(),{cs,lf,ox,oy}=G;x=b.left+ox+(q.cell.x+.5)*cs-q.h*lf*SK;y=b.top+oy+(q.cell.y+.5)*cs-q.h*lf}
+  else{const b=cv.getBoundingClientRect(),[u,v]=PT(q.cell.x+.5,q.cell.y+.5,q.h);x=b.left+u;y=b.top+v}
   H.style.transform=`translate(${x-20}px,${y-5}px)`;
   if(q.k===coachAt.k)return;
   coachAt.k=q.k;
@@ -1325,6 +1376,21 @@ meIcon();dailyBtn();
 const ro=new ResizeObserver(size);ro.observe($('#wrap'));
 document.fonts&&document.fonts.ready.then(draw);
 const loop=()=>{if(!anim||anim.done)draw();coach();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+// tablero 3D; si el móvil no puede con él (o se abre el archivo suelto), se queda el 2D
+const showBoard=()=>$('#wrap').classList.remove('wait');
+setTimeout(showBoard,4000);
+import('./board3d.js?v=10').then(m=>{
+  const start3=()=>{if(anim||press||drag)return setTimeout(start3,300);
+    try{V3=m.create($('#board3'),{COL,colOf,shade,rng,reduce,TURNS,RAIN,themes:THEMES,trailMark,drawFace:(c,x,y,r,a)=>drawMarble(c,x,y,r,a,{...worn(),noBall:1})});
+      $('#wrap').classList.add('v3');size();renderTray();
+      // si el móvil corta el 3D (al cambiar de app, por ejemplo), se sigue en 2D hasta que vuelva
+      const v=V3,swap=on=>{if(drag)dropPiece(true);if(press)clearTimeout(press.tm);press=null;fingers.clear();pinch=0;V3=on?v:null;$('#wrap').classList.toggle('v3',on);size();renderTray()};
+      $('#board3').addEventListener('webglcontextlost',()=>swap(false));
+      $('#board3').addEventListener('webglcontextrestored',()=>{v.restore();swap(true)})}
+    catch(e){console.warn('Sin 3D:',e);V3=null;$('#wrap').classList.remove('v3');size();renderTray()}
+    showBoard()};
+  start3();
+}).catch(e=>{console.warn('Sin 3D:',e);showBoard()});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 }

@@ -13,4 +13,10 @@ Juego de lógica para el móvil. Colocas y giras torres de colores de distintas 
 - Se puede instalar en el móvil como app y jugar sin conexión
 - Sonidos sintetizados (botón de silencio) y efectos
 
-Es un único archivo, `index.html`, sin dependencias ni paso de compilación. Para jugar en local basta con abrirlo en el navegador.
+El tablero es 3D: se gira deslizando el dedo de lado, se acerca pellizcando y la cámara sigue a la canica (se puede desactivar). Si el navegador no admite WebGL, se usa un dibujo 2D.
+
+- `index.html`: el juego (reglas, niveles, sonidos, menús y dibujo 2D)
+- `board3d.js`: el tablero 3D
+- `vendor/`: Three.js 0.180.0 (licencia MIT), incluido para poder jugar sin conexión
+
+No hay paso de compilación. Para ver el 3D en local hace falta un servidor, por ejemplo `python -m http.server 8765`; si abres `index.html` directamente, sale en 2D. Al cambiar `board3d.js`, sube su `?v=` en `index.html` y `sw.js`, y la `VERSION` de `sw.js`.
