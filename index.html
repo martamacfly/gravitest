@@ -1214,7 +1214,7 @@ function dailyBtn(){
 // --- compartir ---
 let result=null;
 function shareText(r){
-  const url=(location.protocol==='https:'?location.origin+location.pathname.replace(/index\.html$/,''):'https://martamacfly.github.io/gravitest/')+(r.daily?'?reto':'');
+  const url=(location.protocol==='https:'?location.origin+location.pathname.replace(/index\.html$/,''):'https://gravitest.piconeratech.com/')+(r.daily?'?reto':'');
   const what=r.daily?'Reto del '+keyDate(r.daily).toLocaleDateString('es',{day:'numeric',month:'long'}):r.rand?'Tablero sorpresa':'Mundo '+r.w+', nivel '+r.k;
   return'Gravitest · '+what+'\n'+'⭐'.repeat(r.n)+(r.n===3?' ¡Sin pistas!':'')+(r.streak>1?'\n🔥 Racha de '+r.streak+' días':'')+'\n'+(r.daily?'¿Puedes superarlo? ':'')+url;
 }
